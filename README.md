@@ -40,3 +40,7 @@ They create an xcframework from the available device and simulator slices;
 use `xcframework=no` to skip packaging. Rebuild all slices after source
 changes to avoid packaging stale slices. The iOS extension also requires the
 matching godot-cpp static library referenced by the `.gdextension` file.
+
+The GitHub Actions release-build workflow uploads a separate `bin/` artifact
+for each platform and architecture. Its iOS artifact contains the device
+slice only; build simulator slices locally when they are needed.

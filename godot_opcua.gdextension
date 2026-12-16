@@ -21,6 +21,8 @@ windows.debug.x86_64        = "res://bin/libgodot_opcua.windows.template_debug.x
 windows.release.x86_64      = "res://bin/libgodot_opcua.windows.template_release.x86_64.dll"
 windows.debug.x86_32        = "res://bin/libgodot_opcua.windows.template_debug.x86_32.dll"
 windows.release.x86_32      = "res://bin/libgodot_opcua.windows.template_release.x86_32.dll"
+windows.debug.arm64         = "res://bin/libgodot_opcua.windows.template_debug.arm64.dll"
+windows.release.arm64       = "res://bin/libgodot_opcua.windows.template_release.arm64.dll"
 
 ; ── Android ───────────────────────────────────────────────────────────────────
 android.debug.arm64         = "res://bin/libgodot_opcua.android.template_debug.arm64.so"
@@ -33,8 +35,8 @@ ios.debug                   = "res://bin/godot_opcua.ios.template_debug.xcframew
 ios.release                 = "res://bin/godot_opcua.ios.template_release.xcframework"
 
 ; ── macOS (uncomment and build with platform=macos when needed) ───────────────
-macos.debug                 = "res://bin/libgodot_opcua.macos.template_debug.universal.a"
-macos.release               = "res://bin/libgodot_opcua.macos.template_release.universal.a"
+macos.debug                 = "res://bin/libgodot_opcua.macos.template_debug.universal.dylib"
+macos.release               = "res://bin/libgodot_opcua.macos.template_release.universal.dylib"
 
 [dependencies]
 ; The iOS key must match the [libraries] key above (ios.debug / ios.release).

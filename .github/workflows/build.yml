@@ -1,0 +1,115 @@
+name: Build GDExtension (Release)
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '*.cpp'
+      - '*.h'
+      - '*.c'
+      - 'src/**'
+      - 'SConstruct'
+      - 'godot_opcua.gdextension'
+      - '.github/workflows/build.yml'
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  build-extension:
+    name: Build (${{ matrix.platform }} - ${{ matrix.arch }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: windows
+            os: windows-latest
+            arch: x86_64
+            output: bin/libgodot_opcua.windows.template_release.x86_64.dll
+          - platform: windows
+            os: windows-11-arm
+            arch: arm64
+            output: bin/libgodot_opcua.windows.template_release.arm64.dll
+          - platform: linux
+            os: ubuntu-latest
+            arch: x86_64
+            output: bin/libgodot_opcua.linux.template_release.x86_64.so
+          - platform: macos
+            os: macos-latest
+            arch: universal
+            output: bin/libgodot_opcua.macos.template_release.universal.dylib
+          - platform: android
+            os: ubuntu-latest
+            arch: arm64
+            output: bin/libgodot_opcua.android.template_release.arm64.so
+          - platform: android
+            os: ubuntu-latest
+            arch: x86_64
+            output: bin/libgodot_opcua.android.template_release.x86_64.so
+          - platform: ios
+            os: macos-latest
+            arch: arm64
+            output: bin/godot_opcua.ios.template_release.xcframework/Info.plist
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install SCons
+        run: pip install scons
+
+      - name: Install Android NDK
+        if: matrix.platform == 'android'
+        run: '"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;23.2.8568313"'
+
+      - name: Cache GDExtension Build Objects
+        uses: actions/cache@v4
+        with:
+          path: |
+            .sconsign.dblite
+            *.o
+            *.obj
+            src/**/*.o
+            src/**/*.obj
+            thirdparty/
+            bin/
+          key: gdextension-release-v1-${{ matrix.os }}-${{ matrix.platform }}-${{ matrix.arch }}-${{ hashFiles('SConstruct', '*.cpp', '*.h', 'src/**/*.cpp', 'src/**/*.h', '.github/workflows/build.yml') }}
+          restore-keys: |
+            gdextension-release-v1-${{ matrix.os }}-${{ matrix.platform }}-${{ matrix.arch }}-
+
+      - name: Build GDExtension
+        shell: bash
+        env:
+          PYTHONUTF8: "1"
+        run: |
+          scons \
+            platform=${{ matrix.platform }} \
+            target=template_release \
+            arch=${{ matrix.arch }}
+
+      - name: Include iOS godot-cpp dependency
+        if: matrix.platform == 'ios'
+        run: cp thirdparty/godot-cpp/bin/libgodot-cpp.ios.template_release.arm64.a bin/
+
+      - name: Verify Build Output
+        shell: bash
+        run: |
+          if [ ! -s "${{ matrix.output }}" ]; then
+            echo "ERROR: expected build output not found: ${{ matrix.output }}"
+            exit 1
+          fi
+          find bin -type f
+
+      - name: Upload GDExtension Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: godot-opcua-extension-${{ matrix.platform }}_${{ matrix.arch }}
+          path: bin/
+          if-no-files-found: error
+          retention-days: 90
