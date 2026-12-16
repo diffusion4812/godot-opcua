@@ -21,5 +21,21 @@ mono_crash.*.json
 
 # Export outputs
 *.exe
-# Uncomment if your project does not version PCK files as runtime dependencies.
-# *.pck
+
+# Compiled binaries & build artifacts
+*.os
+*.obj
+*.o
+*.a
+*.lib
+*.dll
+*.so
+*.dylib
+.sconsign.dblite
+
+# Fetched dependencies
+thirdparty/
+bin/
+
+# Godot local cache
+demo/.godot/
