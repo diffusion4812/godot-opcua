@@ -21,6 +21,7 @@
 // =============================================================================
 
 #include "godot_opcua.h"
+#include "godot_opcua_version.gen.h"
 #include "opcua_node_id.h"
 
 #include <godot_cpp/core/class_db.hpp>
@@ -42,11 +43,18 @@ GodotOpcUa::~GodotOpcUa() {
     disconnect_server();
 }
 
+String GodotOpcUa::get_version() {
+    return GODOT_OPCUA_VERSION;
+}
+
 // ============================================================================
 // ClassDB
 // ============================================================================
 
 void GodotOpcUa::_bind_methods() {
+    ClassDB::bind_static_method("GodotOpcUa", D_METHOD("get_version"),
+                                &GodotOpcUa::get_version);
+
     // ── Datatypes ─────────────────────────────────────────────────────────────
     BIND_ENUM_CONSTANT(DATATYPE_AUTO);
     BIND_ENUM_CONSTANT(DATATYPE_BOOLEAN);

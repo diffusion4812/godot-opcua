@@ -32,6 +32,7 @@ mono_crash.*.json
 *.so
 *.dylib
 .sconsign.dblite
+godot_opcua_version.gen.h
 
 # Fetched dependencies
 thirdparty/

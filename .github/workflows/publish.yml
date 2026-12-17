@@ -78,6 +78,7 @@ jobs:
     uses: ./.github/workflows/build.yml
     with:
       source_sha: ${{ needs.resolve-release.outputs.sha }}
+      build_version: ${{ needs.resolve-release.outputs.tag }}
 
   publish-release:
     name: Publish GitHub Release

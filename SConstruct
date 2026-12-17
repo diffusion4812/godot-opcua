@@ -2,6 +2,7 @@
 import os
 import sys
 import hashlib
+import re
 import shutil
 import subprocess
 import tempfile
@@ -95,6 +96,31 @@ env = SConscript(os.path.join(godot_cpp, "SConstruct"))
 opts.Update(env)
 Help(opts.GenerateHelpText(env))
 
+build_version = os.environ.get("GODOT_OPCUA_BUILD_VERSION", "")
+if not build_version:
+    try:
+        commit = subprocess.check_output(
+            ["git", "rev-parse", "--short=12", "HEAD"],
+            cwd=script_dir, stderr=subprocess.PIPE, text=True).strip()
+        build_version = "dev-" + commit
+    except (OSError, subprocess.CalledProcessError) as error:
+        print("WARNING: Could not determine Git commit ({}); using dev-unknown. "
+              "Set GODOT_OPCUA_BUILD_VERSION to identify this build.".format(error))
+        build_version = "dev-unknown"
+if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9.+-]*", build_version):
+    print("ERROR: Invalid GODOT_OPCUA_BUILD_VERSION: {!r}".format(build_version))
+    Exit(1)
+
+def write_version_header(target, source, env):
+    with open(str(target[0]), "w", encoding="utf-8") as header:
+        header.write('#define GODOT_OPCUA_VERSION "{}"\n'.format(source[0].get_contents().decode("utf-8")))
+    return 0
+
+version_header = env.Command(
+    os.path.join(script_dir, "godot_opcua_version.gen.h"),
+    env.Value(build_version),
+    Action(write_version_header, "Generating $TARGET"))
+
 # ── iOS host sanity check ─────────────────────────────────────────────────────
 if env["platform"] == "ios" and sys.platform != "darwin":
     print("\nERROR: iOS builds require a macOS host with Xcode installed "
@@ -144,10 +170,16 @@ else:
         os.path.join(thirdparty, "open62541.c"))
 
 # ── Extension sources ─────────────────────────────────────────────────────────
+if env["platform"] == "ios":
+    godot_opcua_obj = env.StaticObject(os.path.join(script_dir, "src", "godot_opcua.cpp"))
+else:
+    godot_opcua_obj = env.SharedObject(os.path.join(script_dir, "src", "godot_opcua.cpp"))
+env.Depends(godot_opcua_obj, version_header)
+
 sources = [
     open62541_obj,
     os.path.join(script_dir, "opcua_node_id.cpp"),
-    os.path.join(script_dir, "src", "godot_opcua.cpp"),
+    godot_opcua_obj,
     os.path.join(script_dir, "src", "register_types.cpp"),
 ]
 

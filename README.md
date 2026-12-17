@@ -12,6 +12,14 @@ scons
 scons target=template_release
 ```
 
+The built extension exposes its version to GDScript as
+`GodotOpcUa.get_version()`. Release builds embed the release tag (for example
+`v1.2.3`); other builds use `dev-` followed by the abbreviated Git commit.
+Local builds without Git use `dev-unknown` and print a warning. A local build
+can set an explicit identifier using the `GODOT_OPCUA_BUILD_VERSION`
+environment variable. Local uncommitted changes are not reflected in the
+commit-based identifier.
+
 The first invocation downloads godot-cpp `godot-4.3-stable` and the open62541
 `v1.5.4` amalgamation into `thirdparty/`. Subsequent builds reuse those files,
 including any existing local copies. If only one of `open62541.c` and
