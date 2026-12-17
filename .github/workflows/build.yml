@@ -68,7 +68,10 @@ jobs:
         if: matrix.platform == 'android'
         run: '"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;27.3.13750724"'
 
+      # ── Cache GDExtension Build Objects ──────────────────────────────────────
+
       - name: Cache GDExtension Build Objects
+        id: cache-gdextension
         uses: actions/cache@v4
         with:
           path: |
@@ -77,13 +80,21 @@ jobs:
             *.obj
             src/**/*.o
             src/**/*.obj
-            thirdparty/
+            thirdparty/**/*.o
+            thirdparty/**/*.os
+            thirdparty/**/*.obj
+            thirdparty/godot-cpp/.sconsign.dblite
+            thirdparty/godot-cpp/bin/
+            thirdparty/godot-cpp/gen/
             bin/
-          key: gdextension-release-v1-${{ matrix.os }}-${{ matrix.platform }}-${{ matrix.arch }}-${{ hashFiles('SConstruct', '*.cpp', '*.h', 'src/**/*.cpp', 'src/**/*.h', '.github/workflows/build.yml') }}
+          key: gdextension-release-4.8-${{ matrix.os }}-${{ matrix.platform }}-${{ matrix.arch }}-${{ hashFiles('SConstruct', '*.cpp', '*.h', '*.c', 'src/**/*.cpp', 'src/**/*.h', '.github/workflows/build.yml') }}
           restore-keys: |
-            gdextension-release-v1-${{ matrix.os }}-${{ matrix.platform }}-${{ matrix.arch }}-
+            gdextension-release-4.8-${{ matrix.os }}-${{ matrix.platform }}-${{ matrix.arch }}-
+
+      # ── Build GDExtension ─────────────────────────────────────────────────────
 
       - name: Build GDExtension
+        if: steps.cache-gdextension.outputs.cache-hit != 'true'
         shell: bash
         env:
           PYTHONUTF8: "1"
@@ -96,11 +107,14 @@ jobs:
             platform=${{ matrix.platform }} \
             target=template_release \
             arch=${{ matrix.arch }} \
+            api_version=4.8 \
             $ANDROID_ARGS
 
       - name: Include iOS godot-cpp dependency
         if: matrix.platform == 'ios'
         run: cp thirdparty/godot-cpp/bin/libgodot-cpp.ios.template_release.arm64.a bin/
+
+      # ── Verify Build Output ───────────────────────────────────────────────────
 
       - name: Verify Build Output
         shell: bash
@@ -110,6 +124,8 @@ jobs:
             exit 1
           fi
           find bin -type f
+
+      # ── Upload Artifact ───────────────────────────────────────────────────────
 
       - name: Upload GDExtension Artifact
         uses: actions/upload-artifact@v4
