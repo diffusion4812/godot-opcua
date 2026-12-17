@@ -11,7 +11,7 @@ from pathlib import PurePosixPath
 
 from SCons.Variables import BoolVariable
 
-GODOT_CPP_VERSION = "godot-4.3-stable"
+GODOT_CPP_VERSION = "godot-4.8-stable"
 OPEN62541_VERSION = "v1.5.4"
 OPEN62541_SHA256 = {
     "open62541.c": "9768d3f019ff67be0f9a815d0acd09a9e1906b0dcbb373512343aa41feecd87f",
