@@ -88,14 +88,15 @@ jobs:
         env:
           PYTHONUTF8: "1"
         run: |
-          NDK_ARG=""
+          ANDROID_ARGS=""
           if [ "${{ matrix.platform }}" = "android" ]; then
-            NDK_ARG="ndk_version=27.3.13750724"
+            ANDROID_ARGS="ndk_version=27.3.13750724 android_api_level=24"
           fi
           scons \
             platform=${{ matrix.platform }} \
             target=template_release \
-            arch=${{ matrix.arch }}
+            arch=${{ matrix.arch }} \
+            $ANDROID_ARGS
 
       - name: Include iOS godot-cpp dependency
         if: matrix.platform == 'ios'
