@@ -43,7 +43,9 @@ matching godot-cpp static library referenced by the `.gdextension` file.
 
 The GitHub Actions release-build workflow uploads a separate `bin/` artifact
 for each platform and architecture. Its iOS artifact contains the device
-slice only; build simulator slices locally when they are needed.
+slice only; build simulator slices locally when they are needed. The workflow
+caches the godot-cpp library per build configuration and runner image; the
+extension itself is rebuilt on every run.
 
 ## Releasing
 

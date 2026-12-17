@@ -78,28 +78,36 @@ jobs:
         if: matrix.platform == 'android'
         run: '"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;28.1.13356709"'
 
-      # ── Cache GDExtension Build Objects ──────────────────────────────────────
+      # ── Cache godot-cpp ──────────────────────────────────────────────────────
 
-      - name: Cache GDExtension Build Objects
-        id: cache-gdextension
+      - name: Prepare Build Dependencies
+        shell: bash
+        env:
+          PYTHONUTF8: "1"
+        run: scons --help api_version=4.8 > /dev/null
+
+      - name: Identify Build Environment
+        id: build-environment
+        shell: bash
+        run: |
+          if [ -z "${ImageOS:-}" ] || [ -z "${ImageVersion:-}" ]; then
+            echo "ERROR: GitHub runner image information is unavailable" >&2
+            exit 1
+          fi
+          scons_version=$(scons --version | sed -n 's/^[[:space:]]*SCons: \([^,[:space:]]*\).*/\1/p')
+          if [ -z "$scons_version" ]; then
+            echo "ERROR: Could not determine SCons version" >&2
+            exit 1
+          fi
+          echo "image=${ImageOS}-${ImageVersion}" >> "$GITHUB_OUTPUT"
+          echo "scons=$scons_version" >> "$GITHUB_OUTPUT"
+
+      - name: Cache godot-cpp Library
+        id: cache-godot-cpp
         uses: actions/cache@v4
         with:
-          path: |
-            .sconsign.dblite
-            *.o
-            *.obj
-            src/**/*.o
-            src/**/*.obj
-            thirdparty/**/*.o
-            thirdparty/**/*.os
-            thirdparty/**/*.obj
-            thirdparty/godot-cpp/.sconsign.dblite
-            thirdparty/godot-cpp/bin/
-            thirdparty/godot-cpp/gen/
-            bin/
-          key: gdextension-release-${{ matrix.os }}-${{ matrix.platform }}-${{ matrix.arch }}-${{ hashFiles('SConstruct', '*.cpp', '*.h', '*.c', 'src/**/*.cpp', 'src/**/*.h', '.github/workflows/build.yml') }}
-          restore-keys: |
-            gdextension-release-${{ matrix.os }}-${{ matrix.platform }}-${{ matrix.arch }}-
+          path: thirdparty/godot-cpp/bin/
+          key: godot-cpp-release-v1-${{ matrix.os }}-${{ matrix.platform }}-${{ matrix.arch }}-${{ steps.build-environment.outputs.image }}-${{ steps.build-environment.outputs.scons }}-${{ hashFiles('SConstruct', '.github/workflows/build.yml') }}
 
       # ── Build GDExtension ─────────────────────────────────────────────────────
 
@@ -108,6 +116,10 @@ jobs:
         env:
           PYTHONUTF8: "1"
         run: |
+          BUILD_LIBRARY="yes"
+          if [ "${{ steps.cache-godot-cpp.outputs.cache-hit }}" = "true" ]; then
+            BUILD_LIBRARY="no"
+          fi
           ANDROID_ARGS=""
           if [ "${{ matrix.platform }}" = "android" ]; then
             ANDROID_ARGS="ANDROID_NDK_ROOT=$ANDROID_HOME/ndk/28.1.13356709 android_api_level=24"
@@ -117,6 +129,7 @@ jobs:
             target=template_release \
             arch=${{ matrix.arch }} \
             api_version=4.8 \
+            build_library=$BUILD_LIBRARY \
             $ANDROID_ARGS
 
       - name: Include iOS godot-cpp dependency
