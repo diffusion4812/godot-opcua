@@ -90,7 +90,7 @@ jobs:
         run: |
           ANDROID_ARGS=""
           if [ "${{ matrix.platform }}" = "android" ]; then
-            ANDROID_ARGS="ndk_version=27.3.13750724 android_api_level=24"
+            ANDROID_ARGS="ANDROID_NDK_ROOT=$ANDROID_HOME/ndk/27.3.13750724 android_api_level=24"
           fi
           scons \
             platform=${{ matrix.platform }} \
