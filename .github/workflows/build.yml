@@ -88,6 +88,10 @@ jobs:
         env:
           PYTHONUTF8: "1"
         run: |
+          NDK_ARG=""
+          if [ "${{ matrix.platform }}" = "android" ]; then
+            NDK_ARG="ndk_version=27.3.13750724"
+          fi
           scons \
             platform=${{ matrix.platform }} \
             target=template_release \
