@@ -87,9 +87,9 @@ jobs:
             thirdparty/godot-cpp/bin/
             thirdparty/godot-cpp/gen/
             bin/
-          key: gdextension-release-4.8-${{ matrix.os }}-${{ matrix.platform }}-${{ matrix.arch }}-${{ hashFiles('SConstruct', '*.cpp', '*.h', '*.c', 'src/**/*.cpp', 'src/**/*.h', '.github/workflows/build.yml') }}
+          key: gdextension-release-${{ matrix.os }}-${{ matrix.platform }}-${{ matrix.arch }}-${{ hashFiles('SConstruct', '*.cpp', '*.h', '*.c', 'src/**/*.cpp', 'src/**/*.h', '.github/workflows/build.yml') }}
           restore-keys: |
-            gdextension-release-4.8-${{ matrix.os }}-${{ matrix.platform }}-${{ matrix.arch }}-
+            gdextension-release-${{ matrix.os }}-${{ matrix.platform }}-${{ matrix.arch }}-
 
       # ── Build GDExtension ─────────────────────────────────────────────────────
 
