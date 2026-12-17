@@ -2,7 +2,15 @@ name: Build GDExtension (Release)
 
 on:
   workflow_dispatch:
+  workflow_call:
+    inputs:
+      source_sha:
+        description: "Commit to build"
+        required: true
+        type: string
   push:
+    branches:
+      - '**'
     paths:
       - '*.cpp'
       - '*.h'
@@ -55,6 +63,8 @@ jobs:
 
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.source_sha || github.sha }}
 
       - name: Set up Python
         uses: actions/setup-python@v5
@@ -94,7 +104,6 @@ jobs:
       # ── Build GDExtension ─────────────────────────────────────────────────────
 
       - name: Build GDExtension
-        if: steps.cache-gdextension.outputs.cache-hit != 'true'
         shell: bash
         env:
           PYTHONUTF8: "1"

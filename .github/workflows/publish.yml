@@ -1,0 +1,156 @@
+name: Publish GDExtension
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Existing release tag or version (e.g. v1.0.0 or 1.0.0)"
+        required: true
+        type: string
+      publish_release:
+        description: "Publish a GitHub Release from this run?"
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  resolve-release:
+    name: Resolve Release Version
+    if: github.event_name == 'push' || inputs.publish_release == true
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.version.outputs.tag }}
+      version: ${{ steps.version.outputs.version }}
+      prerelease: ${{ steps.version.outputs.prerelease }}
+      sha: ${{ steps.commit.outputs.sha }}
+    steps:
+      - name: Validate Version
+        id: version
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          REF_NAME: ${{ github.ref_name }}
+          INPUT_VERSION: ${{ inputs.version }}
+        shell: bash
+        run: |
+          if [ "$EVENT_NAME" = "push" ]; then
+            tag="$REF_NAME"
+          else
+            tag="v${INPUT_VERSION#v}"
+          fi
+
+          number='(0|[1-9][0-9]*)'
+          identifier='(0|[1-9][0-9]*|[0-9A-Za-z-]*[A-Za-z-][0-9A-Za-z-]*)'
+          semver="^v${number}\.${number}\.${number}(-${identifier}(\.${identifier})*)?(\+[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*)?$"
+          if [[ ! "$tag" =~ $semver ]]; then
+            echo "Error: '$tag' is not a valid v-prefixed semantic version" >&2
+            exit 1
+          fi
+
+          version="${tag#v}"
+          without_build="${version%%+*}"
+          prerelease=false
+          if [[ "$without_build" == *-* ]]; then
+            prerelease=true
+          fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "prerelease=$prerelease" >> "$GITHUB_OUTPUT"
+
+      - name: Checkout Release Commit
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'push' && github.sha || format('refs/tags/{0}', steps.version.outputs.tag) }}
+
+      - name: Resolve Commit
+        id: commit
+        run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+  build:
+    name: Build Release Assets
+    needs: resolve-release
+    uses: ./.github/workflows/build.yml
+    with:
+      source_sha: ${{ needs.resolve-release.outputs.sha }}
+
+  publish-release:
+    name: Publish GitHub Release
+    needs: [resolve-release, build]
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - name: Checkout Release Commit
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.resolve-release.outputs.sha }}
+
+      - name: Verify Release Tag
+        env:
+          TAG: ${{ needs.resolve-release.outputs.tag }}
+          EXPECTED_SHA: ${{ needs.resolve-release.outputs.sha }}
+        run: |
+          refs=$(git ls-remote --exit-code origin "refs/tags/$TAG" "refs/tags/$TAG^{}")
+          actual_sha=""
+          while read -r sha ref; do
+            if [ "$ref" = "refs/tags/$TAG^{}" ]; then
+              actual_sha="$sha"
+              break
+            fi
+            actual_sha="$sha"
+          done <<< "$refs"
+          if [ "$actual_sha" != "$EXPECTED_SHA" ]; then
+            echo "Error: tag $TAG no longer points to the built commit $EXPECTED_SHA" >&2
+            exit 1
+          fi
+
+      - name: Download Build Artifacts
+        uses: actions/download-artifact@v4
+        with:
+          pattern: godot-opcua-extension-*
+          merge-multiple: true
+          path: ./release-assets/bin/
+
+      - name: Verify Release Assets
+        shell: bash
+        run: |
+          for file in \
+            libgodot_opcua.windows.template_release.x86_64.dll \
+            libgodot_opcua.windows.template_release.arm64.dll \
+            libgodot_opcua.linux.template_release.x86_64.so \
+            libgodot_opcua.macos.template_release.universal.dylib \
+            libgodot_opcua.android.template_release.arm64.so \
+            libgodot_opcua.android.template_release.x86_64.so \
+            godot_opcua.ios.template_release.xcframework/Info.plist \
+            libgodot-cpp.ios.template_release.arm64.a; do
+            if [ ! -s "./release-assets/bin/$file" ]; then
+              echo "Error: missing or empty release asset: $file" >&2
+              exit 1
+            fi
+          done
+
+      - name: Zip Compiled Assets
+        env:
+          VERSION: ${{ needs.resolve-release.outputs.version }}
+        run: |
+          cp godot_opcua.gdextension LICENSE THIRD_PARTY_LICENSES.md ./release-assets/
+          (cd ./release-assets && zip -r "../godot-opcua-${VERSION}.zip" .)
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v3
+        with:
+          tag_name: ${{ needs.resolve-release.outputs.tag }}
+          target_commitish: ${{ needs.resolve-release.outputs.sha }}
+          name: "godot-opcua ${{ needs.resolve-release.outputs.version }}"
+          generate_release_notes: true
+          draft: false
+          prerelease: ${{ needs.resolve-release.outputs.prerelease }}
+          fail_on_unmatched_files: true
+          files: godot-opcua-${{ needs.resolve-release.outputs.version }}.zip

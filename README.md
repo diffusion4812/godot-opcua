@@ -44,3 +44,12 @@ matching godot-cpp static library referenced by the `.gdextension` file.
 The GitHub Actions release-build workflow uploads a separate `bin/` artifact
 for each platform and architecture. Its iOS artifact contains the device
 slice only; build simulator slices locally when they are needed.
+
+## Releasing
+
+Release versions follow semantic versioning and use Git tags such as
+`v0.1.0` or `v1.0.0-rc.1`. Push a tag to build that commit and publish a
+GitHub Release containing the compiled assets. Prerelease tags create
+prereleases. To rerun a release manually, run the publish workflow with an
+existing tag or version and select **Publish a GitHub Release**. The build
+and packaged extension descriptor both come from the tagged commit.
