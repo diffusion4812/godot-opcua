@@ -26,13 +26,13 @@ permissions:
 
 jobs:
   build-extension:
-    name: Build (${{ matrix.platform }} - ${{ matrix.arch }} - ${{ matrix.target }})
-    runs-on: ${{ matrix.os }}
+        name: Build (${{ matrix.config.platform }} - ${{ matrix.config.arch }} - ${{ matrix.target }})
+    runs-on: ${{ matrix.config.os }}
     strategy:
       fail-fast: false
       matrix:
         target: [template_release, template_debug]
-        include:
+        config:
           - platform: windows
             os: windows-latest
             arch: x86_64
@@ -83,7 +83,7 @@ jobs:
         run: pip install scons
 
       - name: Install Android NDK
-        if: matrix.platform == 'android'
+        if: matrix.config.platform == 'android'
         run: '"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;28.1.13356709"'
 
       # ── Cache godot-cpp ──────────────────────────────────────────────────────
@@ -115,7 +115,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: thirdparty/godot-cpp/bin/
-          key: godot-cpp-${{ matrix.target }}-v1-${{ matrix.os }}-${{ matrix.platform }}-${{ matrix.arch }}-${{ steps.build-environment.outputs.image }}-${{ steps.build-environment.outputs.scons }}-${{ hashFiles('SConstruct', '.github/workflows/build.yml') }}
+          key: godot-cpp-${{ matrix.target }}-v1-${{ matrix.config.os }}-${{ matrix.config.platform }}-${{ matrix.config,arch }}-${{ steps.build-environment.outputs.image }}-${{ steps.build-environment.outputs.scons }}-${{ hashFiles('SConstruct', '.github/workflows/build.yml') }}
 
       # ── Build GDExtension ─────────────────────────────────────────────────────
 
@@ -129,39 +129,35 @@ jobs:
             BUILD_LIBRARY="no"
           fi
           ANDROID_ARGS=""
-          if [ "${{ matrix.platform }}" = "android" ]; then
+          if [ "${{ matrix.config.platform }}" = "android" ]; then
             ANDROID_ARGS="ANDROID_NDK_ROOT=$ANDROID_HOME/ndk/28.1.13356709 android_api_level=24"
           fi
           scons \
-            platform=${{ matrix.platform }} \
+            platform=${{ matrix.config.platform }} \
             target=${{ matrix.target }} \
-            arch=${{ matrix.arch }} \
+            arch=${{ matrix.config.arch }} \
             api_version=4.8 \
             build_library=$BUILD_LIBRARY \
             $ANDROID_ARGS
 
       - name: Include iOS godot-cpp dependency
-        if: matrix.platform == 'ios'
+        if: matrix.config.platform == 'ios'
         run: cp thirdparty/godot-cpp/bin/libgodot-cpp.ios.${{ matrix.target }}.arm64.a bin/
-
-      # ── Verify Build Output ───────────────────────────────────────────────────
 
       - name: Verify Build Output
         shell: bash
         run: |
-          expected_output="bin/${{ matrix.prefix }}.${{ matrix.target }}.${{ matrix.suffix }}"
+          expected_output="bin/${{ matrix.config.prefix }}.${{ matrix.target }}.${{ matrix.config.suffix }}"
           if [ ! -s "$expected_output" ]; then
             echo "ERROR: expected build output not found: $expected_output"
             exit 1
           fi
           find bin -type f
 
-      # ── Upload Artifact ───────────────────────────────────────────────────────
-
       - name: Upload GDExtension Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: godot-opcua-extension-${{ matrix.platform }}_${{ matrix.arch }}_${{ matrix.target }}
+          name: godot-opcua-extension-${{ matrix.config.platform }}_${{ matrix.config.arch }}_${{ matrix.target }}
           path: bin/
           if-no-files-found: error
           retention-days: 90
