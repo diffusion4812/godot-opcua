@@ -115,7 +115,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: thirdparty/godot-cpp/bin/
-          key: godot-cpp-${{ matrix.target }}-v1-${{ matrix.config.os }}-${{ matrix.config.platform }}-${{ matrix.config,arch }}-${{ steps.build-environment.outputs.image }}-${{ steps.build-environment.outputs.scons }}-${{ hashFiles('SConstruct', '.github/workflows/build.yml') }}
+          key: godot-cpp-${{ matrix.target }}-v1-${{ matrix.config.os }}-${{ matrix.config.platform }}-${{ matrix.config.arch }}-${{ steps.build-environment.outputs.image }}-${{ steps.build-environment.outputs.scons }}-${{ hashFiles('SConstruct', '.github/workflows/build.yml') }}
 
       # ── Build GDExtension ─────────────────────────────────────────────────────
 
