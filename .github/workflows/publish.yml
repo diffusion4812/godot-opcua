@@ -69,7 +69,7 @@ jobs:
         run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
 
   build:
-    name: Build Release Assets
+    name: Build Release & Debug Assets
     needs: resolve-release
     uses: ./.github/workflows/build.yml
     with:
@@ -124,32 +124,34 @@ jobs:
         with:
           pattern: godot-opcua-extension-*
           merge-multiple: true
-          path: ./release-assets/bin/
+          path: ./release-assets/addons/godot_opcua/bin/
 
-      - name: Verify Release Assets
+      - name: Verify Release & Debug Assets
         shell: bash
         run: |
-          for file in \
-            libgodot_opcua.windows.template_release.x86_64.dll \
-            libgodot_opcua.windows.template_release.arm64.dll \
-            libgodot_opcua.linux.template_release.x86_64.so \
-            libgodot_opcua.macos.template_release.universal.dylib \
-            libgodot_opcua.android.template_release.arm64.so \
-            libgodot_opcua.android.template_release.x86_64.so \
-            godot_opcua.ios.template_release.xcframework/Info.plist \
-            libgodot-cpp.ios.template_release.arm64.a; do
-            if [ ! -s "./release-assets/bin/$file" ]; then
-              echo "Error: missing or empty release asset: $file" >&2
-              exit 1
-            fi
+          for target in template_release template_debug; do
+            for file in \
+              "libgodot_opcua.windows.${target}.x86_64.dll" \
+              "libgodot_opcua.windows.${target}.arm64.dll" \
+              "libgodot_opcua.linux.${target}.x86_64.so" \
+              "libgodot_opcua.macos.${target}.universal.dylib" \
+              "libgodot_opcua.android.${target}.arm64.so" \
+              "libgodot_opcua.android.${target}.x86_64.so" \
+              "godot_opcua.ios.${target}.xcframework/Info.plist" \
+              "libgodot-cpp.ios.${target}.arm64.a"; do
+              if [ ! -s "./release-assets/addons/godot_opcua/bin/$file" ]; then
+                echo "Error: missing or empty asset: $file" >&2
+                exit 1
+              fi
+            done
           done
 
       - name: Zip Compiled Assets
         env:
           VERSION: ${{ needs.resolve-release.outputs.version }}
         run: |
-          cp godot_opcua.gdextension VERSION LICENSE THIRD_PARTY_LICENSES.md ./release-assets/
-          (cd ./release-assets && zip -r "../godot-opcua-${VERSION}.zip" .)
+          cp godot_opcua.gdextension VERSION LICENSE THIRD_PARTY_LICENSES.md ./release-assets/addons/godot_opcua/
+          (cd ./release-assets && zip -r "../godot-opcua-${VERSION}.zip" addons/)
 
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v3
