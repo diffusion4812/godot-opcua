@@ -1,4 +1,4 @@
-name: Build GDExtension (Release)
+name: Build GDExtension
 
 on:
   workflow_dispatch:
@@ -26,40 +26,48 @@ permissions:
 
 jobs:
   build-extension:
-    name: Build (${{ matrix.platform }} - ${{ matrix.arch }})
+    name: Build (${{ matrix.platform }} - ${{ matrix.arch }} - ${{ matrix.target }})
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
+        target: [template_release, template_debug]
         include:
           - platform: windows
             os: windows-latest
             arch: x86_64
-            output: bin/libgodot_opcua.windows.template_release.x86_64.dll
+            prefix: libgodot_opcua.windows
+            suffix: x86_64.dll
           - platform: windows
             os: windows-11-arm
             arch: arm64
-            output: bin/libgodot_opcua.windows.template_release.arm64.dll
+            prefix: libgodot_opcua.windows
+            suffix: arm64.dll
           - platform: linux
             os: ubuntu-latest
             arch: x86_64
-            output: bin/libgodot_opcua.linux.template_release.x86_64.so
+            prefix: libgodot_opcua.linux
+            suffix: x86_64.so
           - platform: macos
             os: macos-latest
             arch: universal
-            output: bin/libgodot_opcua.macos.template_release.universal.dylib
+            prefix: libgodot_opcua.macos
+            suffix: universal.dylib
           - platform: android
             os: ubuntu-latest
             arch: arm64
-            output: bin/libgodot_opcua.android.template_release.arm64.so
+            prefix: libgodot_opcua.android
+            suffix: arm64.so
           - platform: android
             os: ubuntu-latest
             arch: x86_64
-            output: bin/libgodot_opcua.android.template_release.x86_64.so
+            prefix: libgodot_opcua.android
+            suffix: x86_64.so
           - platform: ios
             os: macos-latest
             arch: arm64
-            output: bin/godot_opcua.ios.template_release.xcframework/Info.plist
+            prefix: godot_opcua.ios
+            suffix: xcframework/Info.plist
 
     steps:
       - uses: actions/checkout@v4
@@ -107,7 +115,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: thirdparty/godot-cpp/bin/
-          key: godot-cpp-release-v1-${{ matrix.os }}-${{ matrix.platform }}-${{ matrix.arch }}-${{ steps.build-environment.outputs.image }}-${{ steps.build-environment.outputs.scons }}-${{ hashFiles('SConstruct', '.github/workflows/build.yml') }}
+          key: godot-cpp-${{ matrix.target }}-v1-${{ matrix.os }}-${{ matrix.platform }}-${{ matrix.arch }}-${{ steps.build-environment.outputs.image }}-${{ steps.build-environment.outputs.scons }}-${{ hashFiles('SConstruct', '.github/workflows/build.yml') }}
 
       # ── Build GDExtension ─────────────────────────────────────────────────────
 
@@ -126,7 +134,7 @@ jobs:
           fi
           scons \
             platform=${{ matrix.platform }} \
-            target=template_release \
+            target=${{ matrix.target }} \
             arch=${{ matrix.arch }} \
             api_version=4.8 \
             build_library=$BUILD_LIBRARY \
@@ -134,15 +142,16 @@ jobs:
 
       - name: Include iOS godot-cpp dependency
         if: matrix.platform == 'ios'
-        run: cp thirdparty/godot-cpp/bin/libgodot-cpp.ios.template_release.arm64.a bin/
+        run: cp thirdparty/godot-cpp/bin/libgodot-cpp.ios.${{ matrix.target }}.arm64.a bin/
 
       # ── Verify Build Output ───────────────────────────────────────────────────
 
       - name: Verify Build Output
         shell: bash
         run: |
-          if [ ! -s "${{ matrix.output }}" ]; then
-            echo "ERROR: expected build output not found: ${{ matrix.output }}"
+          expected_output="bin/${{ matrix.prefix }}.${{ matrix.target }}.${{ matrix.suffix }}"
+          if [ ! -s "$expected_output" ]; then
+            echo "ERROR: expected build output not found: $expected_output"
             exit 1
           fi
           find bin -type f
@@ -152,7 +161,7 @@ jobs:
       - name: Upload GDExtension Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: godot-opcua-extension-${{ matrix.platform }}_${{ matrix.arch }}
+          name: godot-opcua-extension-${{ matrix.platform }}_${{ matrix.arch }}_${{ matrix.target }}
           path: bin/
           if-no-files-found: error
           retention-days: 90
