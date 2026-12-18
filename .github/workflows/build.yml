@@ -8,10 +8,6 @@ on:
         description: "Commit to build"
         required: true
         type: string
-      build_version:
-        description: "Version embedded in the extension"
-        required: false
-        type: string
   push:
     branches:
       - '**'
@@ -119,14 +115,7 @@ jobs:
         shell: bash
         env:
           PYTHONUTF8: "1"
-          RELEASE_VERSION: ${{ inputs.build_version }}
         run: |
-          VERSION="$RELEASE_VERSION"
-          if [ -z "$VERSION" ]; then
-            VERSION="dev-$(git rev-parse --short=12 HEAD)"
-          fi
-          echo "Building godot-opcua $VERSION"
-          export GODOT_OPCUA_BUILD_VERSION="$VERSION"
           BUILD_LIBRARY="yes"
           if [ "${{ steps.cache-godot-cpp.outputs.cache-hit }}" = "true" ]; then
             BUILD_LIBRARY="no"

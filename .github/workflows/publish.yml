@@ -6,10 +6,6 @@ on:
       - "v*"
   workflow_dispatch:
     inputs:
-      version:
-        description: "Existing release tag or version (e.g. v1.0.0 or 1.0.0)"
-        required: true
-        type: string
       publish_release:
         description: "Publish a GitHub Release from this run?"
         required: false
@@ -31,19 +27,20 @@ jobs:
       prerelease: ${{ steps.version.outputs.prerelease }}
       sha: ${{ steps.commit.outputs.sha }}
     steps:
+      - name: Checkout Release Commit
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+
       - name: Validate Version
         id: version
         env:
           EVENT_NAME: ${{ github.event_name }}
           REF_NAME: ${{ github.ref_name }}
-          INPUT_VERSION: ${{ inputs.version }}
         shell: bash
         run: |
-          if [ "$EVENT_NAME" = "push" ]; then
-            tag="$REF_NAME"
-          else
-            tag="v${INPUT_VERSION#v}"
-          fi
+          version=$(cat VERSION)
+          tag="v${version}"
 
           number='(0|[1-9][0-9]*)'
           identifier='(0|[1-9][0-9]*|[0-9A-Za-z-]*[A-Za-z-][0-9A-Za-z-]*)'
@@ -53,7 +50,11 @@ jobs:
             exit 1
           fi
 
-          version="${tag#v}"
+          if [ "$EVENT_NAME" = "push" ] && [ "$REF_NAME" != "$tag" ]; then
+            echo "Error: pushed tag '$REF_NAME' does not match VERSION ($tag)" >&2
+            exit 1
+          fi
+
           without_build="${version%%+*}"
           prerelease=false
           if [[ "$without_build" == *-* ]]; then
@@ -62,11 +63,6 @@ jobs:
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
           echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "prerelease=$prerelease" >> "$GITHUB_OUTPUT"
-
-      - name: Checkout Release Commit
-        uses: actions/checkout@v4
-        with:
-          ref: ${{ github.event_name == 'push' && github.sha || format('refs/tags/{0}', steps.version.outputs.tag) }}
 
       - name: Resolve Commit
         id: commit
@@ -78,12 +74,14 @@ jobs:
     uses: ./.github/workflows/build.yml
     with:
       source_sha: ${{ needs.resolve-release.outputs.sha }}
-      build_version: ${{ needs.resolve-release.outputs.tag }}
 
   publish-release:
     name: Publish GitHub Release
     needs: [resolve-release, build]
     runs-on: ubuntu-latest
+    concurrency:
+      group: publish-release-${{ needs.resolve-release.outputs.tag }}
+      cancel-in-progress: false
     permissions:
       actions: read
       contents: write
@@ -97,19 +95,28 @@ jobs:
         env:
           TAG: ${{ needs.resolve-release.outputs.tag }}
           EXPECTED_SHA: ${{ needs.resolve-release.outputs.sha }}
+          EVENT_NAME: ${{ github.event_name }}
         run: |
-          refs=$(git ls-remote --exit-code origin "refs/tags/$TAG" "refs/tags/$TAG^{}")
-          actual_sha=""
-          while read -r sha ref; do
-            if [ "$ref" = "refs/tags/$TAG^{}" ]; then
+          if refs=$(git ls-remote --exit-code origin "refs/tags/$TAG" "refs/tags/$TAG^{}"); then
+            actual_sha=""
+            while read -r sha ref; do
+              if [ "$ref" = "refs/tags/$TAG^{}" ]; then
+                actual_sha="$sha"
+                break
+              fi
               actual_sha="$sha"
-              break
+            done <<< "$refs"
+            if [ "$actual_sha" != "$EXPECTED_SHA" ]; then
+              echo "Error: tag $TAG does not point to the built commit $EXPECTED_SHA" >&2
+              exit 1
             fi
-            actual_sha="$sha"
-          done <<< "$refs"
-          if [ "$actual_sha" != "$EXPECTED_SHA" ]; then
-            echo "Error: tag $TAG no longer points to the built commit $EXPECTED_SHA" >&2
-            exit 1
+          else
+            status=$?
+            if [ "$status" -ne 2 ] || [ "$EVENT_NAME" != "workflow_dispatch" ]; then
+              echo "Error: could not find release tag $TAG (git exit $status)" >&2
+              exit 1
+            fi
+            echo "Tag $TAG will be created for commit $EXPECTED_SHA"
           fi
 
       - name: Download Build Artifacts
@@ -141,7 +148,7 @@ jobs:
         env:
           VERSION: ${{ needs.resolve-release.outputs.version }}
         run: |
-          cp godot_opcua.gdextension LICENSE THIRD_PARTY_LICENSES.md ./release-assets/
+          cp godot_opcua.gdextension VERSION LICENSE THIRD_PARTY_LICENSES.md ./release-assets/
           (cd ./release-assets && zip -r "../godot-opcua-${VERSION}.zip" .)
 
       - name: Create GitHub Release

@@ -12,13 +12,8 @@ scons
 scons target=template_release
 ```
 
-The built extension exposes its version to GDScript as
-`GodotOpcUa.get_version()`. Release builds embed the release tag (for example
-`v1.2.3`); other builds use `dev-` followed by the abbreviated Git commit.
-Local builds without Git use `dev-unknown` and print a warning. A local build
-can set an explicit identifier using the `GODOT_OPCUA_BUILD_VERSION`
-environment variable. Local uncommitted changes are not reflected in the
-commit-based identifier.
+The project version is recorded in [VERSION](VERSION). It is included in
+release archives; the native library does not expose it at runtime.
 
 The first invocation downloads godot-cpp `godot-4.3-stable` and the open62541
 `v1.5.4` amalgamation into `thirdparty/`. Subsequent builds reuse those files,
@@ -57,9 +52,10 @@ extension itself is rebuilt on every run.
 
 ## Releasing
 
-Release versions follow semantic versioning and use Git tags such as
-`v0.1.0` or `v1.0.0-rc.1`. Push a tag to build that commit and publish a
-GitHub Release containing the compiled assets. Prerelease tags create
-prereleases. To rerun a release manually, run the publish workflow with an
-existing tag or version and select **Publish a GitHub Release**. The build
-and packaged extension descriptor both come from the tagged commit.
+Set [VERSION](VERSION) to a semantic version such as `0.1.0` or
+`1.0.0-rc.1` and commit it. Run the publish workflow for that commit and
+select **Publish a GitHub Release**; after the build succeeds, GitHub creates
+the corresponding `v`-prefixed tag and release. Alternatively, push a tag
+matching the version in the tagged commit. A mismatched tag fails the
+workflow. Prerelease versions create prereleases. Existing tags must point
+to the commit being built.

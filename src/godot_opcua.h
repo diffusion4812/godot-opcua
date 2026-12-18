@@ -82,8 +82,6 @@ public:
     GodotOpcUa();
     ~GodotOpcUa() override;
 
-    static String get_version();
-
     enum DataType {
         DATATYPE_AUTO     = 0,
         DATATYPE_BOOLEAN  = 1,
