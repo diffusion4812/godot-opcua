@@ -112,7 +112,8 @@ if env["platform"] == "android":
     ])
 
 # ── open62541 amalgamation ────────────────────────────────────────────────────
-env.Append(CPPPATH=[script_dir, thirdparty])
+src_dir = os.path.join(script_dir, "src")
+env.Append(CPPPATH=[src_dir, thirdparty])
 
 ua_env = env.Clone()
 
@@ -146,9 +147,9 @@ else:
 # ── Extension sources ─────────────────────────────────────────────────────────
 sources = [
     open62541_obj,
-    os.path.join(script_dir, "opcua_node_id.cpp"),
-    os.path.join(script_dir, "src", "godot_opcua.cpp"),
-    os.path.join(script_dir, "src", "register_types.cpp"),
+    os.path.join(src_dir, "opcua_node_id.cpp"),
+    os.path.join(src_dir, "godot_opcua.cpp"),
+    os.path.join(src_dir, "register_types.cpp"),
 ]
 
 # ── Output to bin/ ────────────────────────────────────────────────────────────
