@@ -21,19 +21,19 @@ Connect Godot to PLCs, SCADA systems, industrial controllers and simulation serv
 ```gdscript
 extends Node
 
-var opc := GodotOpcUa.new()
+var client := GodotOpcUa.new()
 
 func _ready() -> void:
-    if opc.connect_to_server("opc.tcp://192.168.0.10:4840") != OK:
+    if client.connect_to_server("opc.tcp://192.168.0.10:4840") != OK:
         push_error("OPC UA connection failed")
         return
 
-    var sub := opc.create_subscription(100.0)               # 100 ms publish interval
+    var sub := client.create_subscription(100.0)               # 100 ms publish interval
     var node := OpcUaNodeId.parse("ns2|s=Axis1.Speed")
-    opc.subscribe(sub, node, _on_speed, 50.0, 0.0)          # 50 ms sampling, no deadband
+    client.subscribe(sub, node, _on_speed, 50.0, 0.0)          # 50 ms sampling, no deadband
 
 func _process(_delta: float) -> void:
-    opc.iterate(1)                                           # drives all OPC UA I/O
+    client.iterate(1)                                           # drives all OPC UA I/O
 
 func _on_speed(entry: Dictionary) -> void:
     print(entry.value, " good=", entry.quality_good)
