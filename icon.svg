@@ -1,0 +1,186 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <!-- Rounded Square App Icon Background -->
+    <radialGradient id="icon-bg" cx="45%" cy="38%" r="72%">
+      <stop offset="0%" stop-color="#0b2447" />
+      <stop offset="60%" stop-color="#051126" />
+      <stop offset="100%" stop-color="#020712" />
+    </radialGradient>
+
+    <radialGradient id="center-glow" cx="50%" cy="50%" r="48%">
+      <stop offset="0%" stop-color="#1d8cf8" stop-opacity="0.35" />
+      <stop offset="65%" stop-color="#0b4da8" stop-opacity="0.12" />
+      <stop offset="100%" stop-color="#020712" stop-opacity="0" />
+    </radialGradient>
+
+    <!-- Godot-inspired Blue Gradients -->
+    <linearGradient id="godot-blue" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#5cc8ff" />
+      <stop offset="45%" stop-color="#3584e4" />
+      <stop offset="100%" stop-color="#1a5fb4" />
+    </linearGradient>
+
+    <linearGradient id="hex-inner" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#3584e4" />
+      <stop offset="100%" stop-color="#1c71d8" />
+    </linearGradient>
+
+    <linearGradient id="gear-fill" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#7ce0ff" />
+      <stop offset="50%" stop-color="#38b6ff" />
+      <stop offset="100%" stop-color="#1c71d8" />
+    </linearGradient>
+
+    <linearGradient id="node-trace" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#9ee8ff" />
+      <stop offset="100%" stop-color="#38b6ff" />
+    </linearGradient>
+
+    <filter id="glow" x="-25%" y="-25%" width="150%" height="150%">
+      <feGaussianBlur stdDeviation="5" result="blur" />
+      <feMerge>
+        <feMergeNode in="blur" />
+        <feMergeNode in="SourceGraphic" />
+      </feMerge>
+    </filter>
+
+    <filter id="node-glow" x="-60%" y="-60%" width="220%" height="220%">
+      <feGaussianBlur stdDeviation="4" result="blur" />
+      <feMerge>
+        <feMergeNode in="blur" />
+        <feMergeNode in="SourceGraphic" />
+      </feMerge>
+    </filter>
+  </defs>
+
+  <!-- Rounded Tile Base (Godot / AssetLib style) -->
+  <rect x="16" y="16" width="480" height="480" rx="96" fill="url(#icon-bg)" stroke="#1e497a" stroke-width="4" />
+  <rect x="16" y="16" width="480" height="480" rx="96" fill="url(#center-glow)" />
+
+  <!-- Subtle Technical Crosshair / Grid Accents -->
+  <g stroke="#2a629e" stroke-width="1.5" stroke-opacity="0.22">
+    <line x1="256" y1="36" x2="256" y2="476" />
+    <line x1="36" y1="256" x2="476" y2="256" />
+    <circle cx="256" cy="256" r="186" fill="none" stroke-dasharray="6 8" />
+  </g>
+
+  <!-- Outer OPC UA Hexagonal Shield with Godot Crown Notches -->
+  <g filter="url(#glow)">
+    <!-- Outer Hexagon Ring (with openings on left & right for OPC UA data buses) -->
+    <path d="M 164 148
+             L 220 116
+             L 220 132
+             L 242 132
+             L 242 110
+             Q 256 104 270 110
+             L 270 132
+             L 292 132
+             L 292 116
+             L 348 148
+             Q 362 156 362 172
+             L 362 204
+             L 338 204
+             L 338 176
+             L 256 129
+             L 174 176
+             L 174 204
+             L 150 204
+             L 150 172
+             Q 150 156 164 148 Z"
+          fill="url(#godot-blue)" />
+
+    <!-- Bottom Half of Outer Hexagon Shield (Godot Chin / Jaw Contour) -->
+    <path d="M 150 308
+             L 174 308
+             L 174 336
+             L 222 364
+             L 222 350
+             L 290 350
+             L 290 364
+             L 338 336
+             L 338 308
+             L 362 308
+             L 362 340
+             Q 362 356 348 364
+             L 270 409
+             Q 256 416 242 409
+             L 164 364
+             Q 150 356 150 340 Z"
+          fill="url(#godot-blue)" />
+
+    <!-- Inner Concentric Hexagon Frame -->
+    <path d="M 256 154
+             L 322 192
+             L 322 220
+             L 304 220
+             L 304 202
+             L 256 174
+             L 208 202
+             L 208 220
+             L 190 220
+             L 190 192 Z"
+          fill="url(#hex-inner)" />
+
+    <path d="M 190 292
+             L 208 292
+             L 208 310
+             L 256 338
+             L 304 310
+             L 304 292
+             L 322 292
+             L 322 320
+             L 256 358
+             L 190 320 Z"
+          fill="url(#hex-inner)" />
+
+    <!-- Central Industrial Gear -->
+    <path d="M 241.72 213.33 A 45 45 0 0 1 246.26 212.07 L 244.70 195.04 A 62 62 0 0 1 267.30 195.04 L 265.74 212.07 L 276.08 215.73 A 45 45 0 0 1 280.18 218.05 L 291.12 204.90 A 62 62 0 0 1 307.10 220.88 L 293.95 231.82 L 298.67 241.72 A 45 45 0 0 1 299.93 246.26 L 316.96 244.70 A 62 62 0 0 1 316.96 267.30 L 299.93 265.74 L 296.27 276.08 A 45 45 0 0 1 293.95 280.18 L 307.10 291.12 A 62 62 0 0 1 291.12 307.10 L 280.18 293.95 L 270.28 298.67 A 45 45 0 0 1 265.74 299.93 L 267.30 316.96 A 62 62 0 0 1 244.70 316.96 L 246.26 299.93 L 235.92 296.27 A 45 45 0 0 1 231.82 293.95 L 220.88 307.10 A 62 62 0 0 1 204.90 291.12 L 218.05 280.18 L 213.33 270.28 A 45 45 0 0 1 212.07 265.74 L 195.04 267.30 A 62 62 0 0 1 195.04 244.70 L 212.07 246.26 L 215.73 235.92 A 45 45 0 0 1 218.05 231.82 L 204.90 220.88 A 62 62 0 0 1 220.88 204.90 L 231.82 218.05 Z M 279 256 A 23 23 0 1 0 233 256 A 23 23 0 1 0 279 256 Z" fill="url(#gear-fill)" fill-rule="evenodd" />
+
+    <!-- Godot-inspired Eye-Dots inside Gear Hub -->
+    <circle cx="247" cy="256" r="4.5" fill="#e6f4ff" />
+    <circle cx="265" cy="256" r="4.5" fill="#e6f4ff" />
+  </g>
+
+  <!-- OPC UA Bidirectional Client / Server Bus Lines -->
+  <g filter="url(#node-glow)" stroke="url(#node-trace)" stroke-width="5.5" stroke-linecap="round" fill="none">
+    <!-- Right 3-channel Output Bus (Client/Nodes) -->
+    <path d="M 358 228 L 392 228 Q 406 228 406 214 L 406 184 L 434 184" />
+    <path d="M 358 256 L 444 256" />
+    <path d="M 358 284 L 392 284 Q 406 284 406 298 L 406 328 L 434 328" />
+
+    <!-- Left 3-channel Input Bus (Server/PLC) -->
+    <path d="M 154 228 L 120 228 Q 106 228 106 214 L 106 184 L 78 184" />
+    <path d="M 154 256 L 68 256" />
+    <path d="M 154 284 L 120 284 Q 106 284 106 298 L 106 328 L 78 328" />
+  </g>
+
+  <!-- Glowing OPC UA Endpoint Nodes -->
+  <g filter="url(#node-glow)">
+    <!-- Right Endpoints -->
+    <circle cx="434" cy="184" r="9" fill="#38b6ff" />
+    <circle cx="434" cy="184" r="4.5" fill="#ffffff" />
+
+    <circle cx="444" cy="256" r="10" fill="#38b6ff" />
+    <circle cx="444" cy="256" r="5" fill="#ffffff" />
+
+    <circle cx="434" cy="328" r="9" fill="#38b6ff" />
+    <circle cx="434" cy="328" r="4.5" fill="#ffffff" />
+
+    <!-- Left Endpoints -->
+    <circle cx="78" cy="184" r="9" fill="#38b6ff" />
+    <circle cx="78" cy="184" r="4.5" fill="#ffffff" />
+
+    <circle cx="68" cy="256" r="10" fill="#38b6ff" />
+    <circle cx="68" cy="256" r="5" fill="#ffffff" />
+
+    <circle cx="78" cy="328" r="9" fill="#38b6ff" />
+    <circle cx="78" cy="328" r="4.5" fill="#ffffff" />
+  </g>
+
+  <!-- Crisp "OPC UA" Badge Pill at Bottom -->
+  <g transform="translate(256, 444)">
+    <rect x="-76" y="-17" width="152" height="34" rx="17" fill="#081c3a" stroke="#38b6ff" stroke-width="2.5" />
+    <text x="0" y="6" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-weight="800" font-size="18" letter-spacing="2.5" fill="#e6f4ff">OPC UA</text>
+  </g>
+</svg>

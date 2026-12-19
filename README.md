@@ -1,6 +1,81 @@
 # godot-opcua
 
-OPC UA integration for Godot 4.3 and newer.
+Industrial **OPC UA (IEC 62541)** connectivity for **Godot 4.3 and newer**, implemented as a C++ GDExtension on top of the [open62541](https://www.open62541.org/) library.
+
+Connect Godot to PLCs, SCADA systems, industrial controllers and simulation servers to build digital twins, robotics and machine visualisation, and real-time HMI applications.
+
+## Features
+
+- **OPC UA client** with anonymous or username/password authentication.
+- **Subscriptions and monitored items** for event-driven data change notifications, with a configurable publishing interval, sampling interval and deadband per tag.
+- **Multiple subscribers per tag.** Register as many `Callable`s as you like on one tag; a single server-side monitored item fans out to all of them.
+- **Synchronous read, write and method calls**, including batch reads and optional type hints for writes.
+- **Value cache** with pull-style access (`get_tag_value`, `get_changed_tags_since`) alongside callbacks.
+- **Address space browsing** and **server/endpoint discovery**.
+- **`OpcUaNodeId` resource** for numeric and string node IDs, with a compact tag-name format (`ns2|s=Axis1.Speed`).
+- **Single-threaded by design.** All OPC UA traffic is processed when you call `iterate()` from `_process()`. Callbacks fire on the main thread, so there are no mutexes, no deferred queues and no cross-thread Godot calls.
+- **Reconnect-friendly.** `disconnect_server()` keeps your subscription configuration and callables, and `replay_subscriptions()` restores everything after a reconnect.
+
+## Quick start
+
+```gdscript
+extends Node
+
+var opc := GodotOpcUa.new()
+
+func _ready() -> void:
+    if opc.connect_to_server("opc.tcp://192.168.0.10:4840") != OK:
+        push_error("OPC UA connection failed")
+        return
+
+    var sub := opc.create_subscription(100.0)               # 100 ms publish interval
+    var node := OpcUaNodeId.parse("ns2|s=Axis1.Speed")
+    opc.subscribe(sub, node, _on_speed, 50.0, 0.0)          # 50 ms sampling, no deadband
+
+func _process(_delta: float) -> void:
+    opc.iterate(1)                                           # drives all OPC UA I/O
+
+func _on_speed(entry: Dictionary) -> void:
+    print(entry.value, " good=", entry.quality_good)
+```
+
+See **[GETTING_STARTED.md](GETTING_STARTED.md)** for installation, a complete connection manager with reconnect logic, and a full walkthrough.
+
+## API overview
+
+### `GodotOpcUa` (RefCounted)
+
+| Area | Methods |
+|---|---|
+| Connection | `connect_to_server(url)`, `connect_with_credentials(url, username, password)`, `disconnect_server()` |
+| Network driver | `iterate(timeout_ms)`, `replay_subscriptions()` |
+| Read / write | `read_node(node_id)`, `read_nodes(node_ids)`, `read_node_data_type(node_id_string)`, `write_node(node_id, value, type_hint)`, `call_ua_method(object_id, method_id, input_args, input_types)` |
+| Subscriptions | `create_subscription(interval_ms)`, `delete_subscription(handle)`, `subscribe(handle, node_id, callable, sampling_ms, deadband)`, `unsubscribe(node_id, callable)`, `clear_subscriptions()` |
+| Value cache | `get_tag_value(tag)`, `get_tag_entry(tag)`, `get_all_tag_entries()`, `get_changed_tags_since(tick_ms)` |
+| Browsing | `browse_server()`, `browse_children(node_id)` |
+| Discovery | `discover_servers(discovery_url)`, `get_endpoints(url)` |
+
+`GodotOpcUa.DataType` provides type hints for writes and method calls: `AUTO`, `BOOLEAN`, `SBYTE`, `BYTE`, `INT16`, `UINT16`, `INT32`, `UINT32`, `INT64`, `UINT64`, `FLOAT`, `DOUBLE`, `STRING` and `DATETIME`. With `AUTO`, the extension reads the node's data type from the server and caches it.
+
+Subscription callbacks have the signature `func(entry: Dictionary) -> void`. Each entry contains `value`, `timestamp_ms`, `quality`, `quality_good` and `tick`.
+
+### `OpcUaNodeId` (Resource)
+
+```gdscript
+var a := OpcUaNodeId.numeric(1, 1001)                 # ns=1;i=1001
+var b := OpcUaNodeId.from_string_id(2, "Axis1.Speed") # ns=2;s=Axis1.Speed
+var c := OpcUaNodeId.parse("ns2|s=Axis1.Speed")       # tag-name form
+print(c.to_tag_name())                                # "ns2|s=Axis1.Speed"
+```
+
+Node IDs are numeric and string identifiers. GUID and ByteString identifiers returned by browsing are not supported.
+
+## Limitations
+
+- **No encryption in the default build.** The bundled open62541 amalgamation is configured without encryption, so connections use the `None` security policy. Username/password authentication is available, but credentials are not protected on the wire. Use only on trusted networks, or build open62541 with encryption yourself.
+- **You drive the client.** Nothing is processed unless `iterate()` is called regularly, and reconnect logic lives in your GDScript.
+- **Synchronous calls block.** Reads, writes, method calls, browsing and discovery block the calling thread until the server responds. Avoid calling them every frame against slow servers.
+- **Client only.** There is no OPC UA server functionality.
 
 ## Building
 
@@ -59,3 +134,7 @@ the corresponding `v`-prefixed tag and release. Alternatively, push a tag
 matching the version in the tagged commit. A mismatched tag fails the
 workflow. Prerelease versions create prereleases. Existing tags must point
 to the commit being built.
+
+## Credits
+
+Built on [open62541](https://www.open62541.org/) (MPL 2.0) and [godot-cpp](https://github.com/godotengine/godot-cpp) (MIT).
