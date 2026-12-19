@@ -1,7 +1,3 @@
-// =============================================================================
-// register_types.h  (v3 — registers OpcUaNodeId in addition to GodotOpcUa)
-// =============================================================================
-
 #pragma once
 
 #include <godot_cpp/core/class_db.hpp>

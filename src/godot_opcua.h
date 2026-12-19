@@ -1,30 +1,3 @@
-// =============================================================================
-// godot_opcua.h  (v4)
-//
-// Architecture change from v3
-// ────────────────────────────
-// The internal poll thread has been removed entirely.  The GDScript manager
-// now calls iterate() from _process(), which drives UA_Client_run_iterate()
-// on the main thread.  This eliminates all cross-thread Godot API calls,
-// all mutexes, and all atomics.  _on_data_change() fires synchronously on
-// the main thread inside iterate(), so registered Callables can be invoked
-// directly without any deferred queuing.
-//
-// Breaking changes from v3
-// ─────────────────────────
-// • start_polling / stop_polling / set_reconnect_interval /
-//   set_max_reconnect_attempts removed — reconnection logic moves to GDScript.
-// • is_server_connected / has_connection_failed removed.
-// • create_subscription no longer takes a node_specs Array — it only creates
-//   the OPC UA subscription and returns a handle.  Use subscribe() to add tags.
-// • add_monitored_item / remove_monitored_item replaced by subscribe() /
-//   unsubscribe() which accept a Callable and support multiple subscribers
-//   per tag with automatic fan-out.
-// • All signals removed — the C++ layer emits nothing.  GDScript owns state.
-// • disconnect_server() resets server-side IDs but preserves all subscription
-//   configs and Callables so replay_subscriptions() can restore them cleanly.
-// =============================================================================
-
 #pragma once
 
 #include <godot_cpp/classes/global_constants.hpp>

@@ -1,6 +1,4 @@
 // =============================================================================
-// godot_opcua.cpp  (v4)
-//
 // Memory contract
 // ───────────────
 // • Every UA_NodeId from OpcUaNodeId::to_ua_node_id() is held inside a
