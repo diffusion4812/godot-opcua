@@ -132,8 +132,10 @@ jobs:
           for target in template_release template_debug; do
             for file in \
               "libgodot_opcua.windows.${target}.x86_64.dll" \
+              "libgodot_opcua.windows.${target}.x86_32.dll" \
               "libgodot_opcua.windows.${target}.arm64.dll" \
               "libgodot_opcua.linux.${target}.x86_64.so" \
+              "libgodot_opcua.linux.${target}.arm64.so" \
               "libgodot_opcua.macos.${target}.universal.dylib" \
               "libgodot_opcua.android.${target}.arm64.so" \
               "libgodot_opcua.android.${target}.x86_64.so" \

@@ -39,6 +39,11 @@ jobs:
             prefix: libgodot_opcua.windows
             suffix: x86_64.dll
           - platform: windows
+            os: windows-latest
+            arch: x86_32
+            prefix: libgodot_opcua.windows
+            suffix: x86_32.dll
+          - platform: windows
             os: windows-11-arm
             arch: arm64
             prefix: libgodot_opcua.windows
@@ -48,6 +53,11 @@ jobs:
             arch: x86_64
             prefix: libgodot_opcua.linux
             suffix: x86_64.so
+          - platform: linux
+            os: ubuntu-24.04-arm
+            arch: arm64
+            prefix: libgodot_opcua.linux
+            suffix: arm64.so
           - platform: macos
             os: macos-latest
             arch: universal
