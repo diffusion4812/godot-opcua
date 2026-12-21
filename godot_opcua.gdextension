@@ -1,8 +1,3 @@
-; =============================================================================
-; godot_opcua.gdextension  (v4 — iOS now loads the .xcframework produced by the
-; SConstruct; new class OpcUaNodeId is registered from the same library)
-; =============================================================================
-
 [configuration]
 entry_symbol         = "opcua_library_init"
 compatibility_minimum = "4.3"
